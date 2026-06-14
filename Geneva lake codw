@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Geneva Lake Fishing Tracker</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        body { margin: 0; padding: 0; }
+        #map { height: 100vh; width: 100vw; }
+        .gps-button {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            padding: 15px;
+            background-color: #0078A8;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="map"></div>
+    <button class="gps-button" onclick="locateUser()">Find My Location</button>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Alert based on DNR regulations
+        alert("Welcome to Geneva Lake. Reminder: This is an infested water (zebra mussels). Clean/drain/dry all equipment. Verify current regulations at dnr.state.mn.us");
+
+        // Initialize the map, centered roughly on Geneva Lake, MN
+        var map = L.map('map').setView([45.8920, -95.3450], 14);
+
+        // Add a standard base map (OpenStreetMap)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // --- CALIBRATION REQUIRED ---
+        // These GPS coordinates represent the bottom-left and top-right corners of your custom map image.
+        // You will need to fine-tune these latitude/longitude numbers so the image aligns perfectly with the base map.
+        var imageUrl = 'geneva_lake_map.jpg'; // Replace with your actual image file name
+        var imageBounds = [[45.8750, -95.3580], [45.9100, -95.3320]]; 
+        
+        // Add your custom map overlay
+        L.imageOverlay(imageUrl, imageBounds, { opacity: 0.8 }).addTo(map);
+
+        // Geolocation feature
+        var userMarker, userCircle;
+
+        function locateUser() {
+            map.locate({setView: true, maxZoom: 16, watch: true, enableHighAccuracy: true});
+        }
+
+        // When location is found, place a marker and a circle showing accuracy
+        map.on('locationfound', function(e) {
+            var radius = e.accuracy / 2;
+
+            if (userMarker) {
+                map.removeLayer(userMarker);
+                map.removeLayer(userCircle);
+            }
+
+            userMarker = L.marker(e.latlng).addTo(map)
+                .bindPopup("You are here (Accuracy: " + Math.round(radius) + " meters)").openPopup();
+            
+            userCircle = L.circle(e.latlng, radius).addTo(map);
+        });
+
+        // Error handling if GPS fails
+        map.on('locationerror', function(e) {
+            alert("Could not access your location. Please ensure GPS/Location Services are turned on in your device settings.");
+        });
+    </script>
+</body>
+</html>
